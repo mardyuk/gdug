@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 	"slices"
+	"sync"
 	"syscall"
 	"unsafe"
 )
@@ -70,6 +71,7 @@ func readExtents(path string) ([]extent, error) {
 
 type SharedExtents struct {
 	next    Sizer
+	mu      sync.Mutex
 	counted map[uint64]uint64
 }
 
@@ -99,6 +101,9 @@ func (s *SharedExtents) Size(path string, info fs.FileInfo) int64 {
 }
 
 func (s *SharedExtents) countNew(e extent) uint64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	var added uint64
 	first := e.physical / blockSize
 	for block := first; block < first+e.length/blockSize; block++ {

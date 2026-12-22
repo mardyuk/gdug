@@ -2,6 +2,7 @@ package fsys
 
 import (
 	"io/fs"
+	"sync"
 	"syscall"
 )
 
@@ -38,6 +39,7 @@ type inode struct {
 
 type HardlinkOnce struct {
 	inner Sizer
+	mu    sync.Mutex
 	seen  map[inode]bool
 }
 
@@ -51,9 +53,18 @@ func (h *HardlinkOnce) Size(path string, info fs.FileInfo) int64 {
 		return h.inner.Size(path, info)
 	}
 	id := inode{device: stat.Dev, number: stat.Ino}
-	if h.seen[id] {
+	if !h.markSeen(id) {
 		return 0
 	}
-	h.seen[id] = true
 	return h.inner.Size(path, info)
+}
+
+func (h *HardlinkOnce) markSeen(id inode) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.seen[id] {
+		return false
+	}
+	h.seen[id] = true
+	return true
 }

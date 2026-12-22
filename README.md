@@ -47,4 +47,4 @@ internal/ui/      terminal interface (Bubble Tea)
 - Compressed btrfs files are shown at up to their uncompressed size.
 - Shared data is charged to the first copy scanned, so later copies can show `0 B`.
 - Unreadable subdirectories appear empty, without a warning.
-- Mounted filesystems inside the start directory are scanned too.
+- Mounts without a real device (`/proc`, tmpfs, FUSE, but also ZFS and network drives) appear empty unless you start inside them.
